@@ -1,0 +1,37 @@
+# Parsing & Network
+pyparsing>=3.1.2
+netaddr>=0.10.1
+
+# Data Processing
+pandas>=2.2.2
+numpy>=1.26.4
+
+# HTML Report
+jinja2>=3.1.4
+plotly>=5.22.0
+
+# PDF Report
+reportlab>=4.2.0
+Pillow>=10.4.0
+
+# Visualization
+networkx>=3.3
+matplotlib>=3.9.0
+
+# CLI
+click>=8.1.7
+rich>=13.7.1
+
+# Utilities
+python-dateutil>=2.9.0
+colorama>=0.4.6
+PyYAML>=6.0.1
+
+# API (optional)
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+python-multipart>=0.0.9
+
+# Testing
+pytest>=8.0.0
+pytest-cov>=4.1.0

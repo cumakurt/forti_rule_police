@@ -1,0 +1,17 @@
+# Accepted Risk Exceptions — forti_rule_police
+# Copy to exceptions.yaml or exceptions.local.yaml and customize.
+# Findings matching these patterns are excluded from report counts.
+
+accepted_risks:
+  - finding_pattern: "Policy 'Legacy-App' permits HTTP"
+    justification: "Legacy application, migration planned Q3-2026"
+    approved_by: "CISO"
+    expires: "2026-09-01"
+
+  - category_pattern: "Disabled Rule"
+    justification: "Disabled rules kept for audit trail"
+    approved_by: "Security Team"
+
+  - policy_id_pattern: "42"
+    justification: "Temporary rule for migration window"
+    expires: "2025-12-31"

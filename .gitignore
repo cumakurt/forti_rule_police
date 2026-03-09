@@ -1,0 +1,42 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Output and reports (may contain sensitive config data)
+output/
+
+# Sensitive input files (target IPs, production configs)
+target.txt
+*_production.conf
+*_prod.yaml
+
+# Exceptions/baseline (may contain internal justifications)
+exceptions.yaml
+exceptions.local.yaml
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/
+*.egg
+
+# pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# mypy
+.mypy_cache/

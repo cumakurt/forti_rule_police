@@ -1,0 +1,1822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ app_name | upper }} — Security Analysis Report</title>
+
+<!-- Bootstrap 5 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<!-- DataTables -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css">
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg-base: #070c17;
+  --bg-card: #0f1929;
+  --bg-card2: #162032;
+  --bg-sidebar: #080e1a;
+  --border: #1e3a5f;
+  --accent: #0ea5e9;
+  --accent2: #6366f1;
+  --accent-glow: rgba(14,165,233,0.15);
+  --text-primary: #e2e8f0;
+  --text-secondary: #64748b;
+  --text-muted: #475569;
+  --critical: #ef4444;
+  --high: #f97316;
+  --medium: #eab308;
+  --low: #22c55e;
+  --info: #64748b;
+  --critical-bg: rgba(239,68,68,0.12);
+  --high-bg: rgba(249,115,22,0.12);
+  --medium-bg: rgba(234,179,8,0.12);
+  --low-bg: rgba(34,197,94,0.12);
+  --sidebar-w: 260px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ============================================================
+   SIDEBAR
+   ============================================================ */
+#sidebar {
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  width: var(--sidebar-w);
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  overflow-y: auto;
+}
+
+.sidebar-brand {
+  padding: 24px 20px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-brand .logo-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sidebar-brand .sub-text {
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.sidebar-section-label {
+  padding: 16px 20px 6px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.nav-item-custom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s;
+  border-left: 3px solid transparent;
+}
+
+.nav-item-custom:hover, .nav-item-custom.active {
+  color: var(--text-primary);
+  background: var(--accent-glow);
+  border-left-color: var(--accent);
+}
+
+.nav-item-custom .bi { font-size: 15px; color: var(--accent); }
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.sidebar-footer a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* ============================================================
+   MAIN CONTENT
+   ============================================================ */
+#main-content {
+  margin-left: var(--sidebar-w);
+  min-height: 100vh;
+}
+
+/* Top header bar */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  background: var(--bg-base);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbar-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.classification-badge {
+  background: rgba(239,68,68,0.15);
+  border: 1px solid rgba(239,68,68,0.3);
+  color: #ef4444;
+  padding: 3px 12px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.page-section {
+  padding: 32px;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.section-icon {
+  width: 38px; height: 38px;
+  background: var(--accent-glow);
+  border: 1px solid rgba(14,165,233,0.3);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  font-size: 17px;
+}
+
+.section-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.section-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 2px 0 0;
+}
+
+/* ============================================================
+   CARDS
+   ============================================================ */
+.metric-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+
+.metric-card:hover { border-color: var(--accent); }
+
+.metric-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+}
+
+.metric-value {
+  font-size: 36px;
+  font-weight: 800;
+  font-family: 'JetBrains Mono', monospace;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+
+.metric-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.metric-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* Risk score card */
+.score-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px;
+  text-align: center;
+}
+
+.score-ring {
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 800;
+  font-family: 'JetBrains Mono', monospace;
+  margin: 0 auto 12px;
+  border: 4px solid;
+}
+
+.chart-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.chart-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+/* ============================================================
+   RISK BADGES
+   ============================================================ */
+.badge-risk {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-family: 'JetBrains Mono', monospace;
+  border: 1px solid;
+}
+
+.badge-CRITICAL { background: var(--critical-bg); color: var(--critical); border-color: rgba(239,68,68,0.3); }
+.badge-HIGH     { background: var(--high-bg);     color: var(--high);     border-color: rgba(249,115,22,0.3); }
+.badge-MEDIUM   { background: var(--medium-bg);   color: var(--medium);   border-color: rgba(234,179,8,0.3); }
+.badge-LOW      { background: var(--low-bg);       color: var(--low);     border-color: rgba(34,197,94,0.3); }
+.badge-INFO     { background: rgba(100,116,139,0.12); color: var(--info); border-color: rgba(100,116,139,0.3); }
+
+/* Risk level summary strip */
+.risk-strip {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.risk-count-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-card2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 18px;
+  min-width: 110px;
+}
+
+.risk-count-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+}
+
+.risk-count-num {
+  font-size: 22px;
+  font-weight: 800;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.risk-count-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+/* ============================================================
+   TABLES
+   ============================================================ */
+.table-custom {
+  width: 100% !important;
+  color: var(--text-primary);
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table-custom thead th {
+  background: var(--bg-card2);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.table-custom tbody tr {
+  transition: background 0.15s;
+}
+
+.table-custom tbody tr:hover td { background: var(--bg-card2); }
+
+.table-custom tbody td {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(30,58,95,0.5);
+  vertical-align: middle;
+  font-size: 13px;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tag {
+  background: rgba(14,165,233,0.1);
+  border: 1px solid rgba(14,165,233,0.2);
+  color: #7dd3fc;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* DataTables overrides */
+.dataTables_wrapper .dataTables_filter input {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  border-radius: 6px;
+  padding: 6px 12px;
+}
+
+.dataTables_wrapper .dataTables_length select {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+.dataTables_wrapper .dataTables_info,
+.dataTables_wrapper .dataTables_paginate { color: var(--text-secondary); margin-top: 12px; }
+
+.dataTables_wrapper .paginate_button { color: var(--text-secondary) !important; border-radius: 4px !important; }
+.dataTables_wrapper .paginate_button.current { background: var(--accent) !important; border-color: var(--accent) !important; color: white !important; }
+.dataTables_wrapper .paginate_button:hover { background: var(--bg-card2) !important; border-color: var(--border) !important; color: var(--text-primary) !important; }
+
+/* ============================================================
+   FINDING CARDS
+   ============================================================ */
+.finding-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+
+.finding-card:hover { border-color: var(--accent); }
+
+.finding-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.finding-id {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.finding-title {
+  font-weight: 600;
+  font-size: 14px;
+  flex: 1;
+}
+
+.finding-body {
+  padding: 0 18px 16px;
+  border-top: 1px solid rgba(30,58,95,0.5);
+}
+
+.finding-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.meta-item { }
+.meta-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+.meta-value {
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-primary);
+}
+
+.finding-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  margin-bottom: 14px;
+  background: rgba(0,0,0,0.3);
+  border-radius: 6px;
+  padding: 12px;
+  border-left: 3px solid;
+}
+
+.recommendations-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.recommendations-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.recommendations-list li::before {
+  content: '→';
+  color: var(--accent);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.mitre-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(99,102,241,0.12);
+  border: 1px solid rgba(99,102,241,0.3);
+  color: #a5b4fc;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  text-decoration: none;
+  margin: 2px;
+}
+
+.mitre-tag:hover { background: rgba(99,102,241,0.2); color: #c7d2fe; }
+
+/* ============================================================
+   ZONE MATRIX
+   ============================================================ */
+.zone-matrix-table {
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.zone-matrix-table th, .zone-matrix-table td {
+  padding: 8px 10px;
+  text-align: center;
+  white-space: nowrap;
+  border: 1px solid var(--border);
+}
+
+.zone-matrix-table th {
+  background: var(--bg-card2);
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.zone-cell-CRITICAL { background: var(--critical-bg); color: var(--critical); font-weight: 700; }
+.zone-cell-HIGH     { background: var(--high-bg);     color: var(--high);     font-weight: 700; }
+.zone-cell-MEDIUM   { background: var(--medium-bg);   color: var(--medium); }
+.zone-cell-LOW      { background: var(--low-bg);       color: var(--low); }
+.zone-cell-INFO     { background: transparent; color: var(--text-muted); }
+.zone-cell-empty    { background: transparent; color: var(--text-muted); }
+.zone-cell-self     { background: rgba(0,0,0,0.3); color: var(--text-muted); }
+
+/* ============================================================
+   UTILITY
+   ============================================================ */
+.mono { font-family: 'JetBrains Mono', monospace; }
+.text-accent { color: var(--accent); }
+.text-critical { color: var(--critical); }
+.text-high { color: var(--high); }
+.text-medium { color: var(--medium); }
+.text-low { color: var(--low); }
+.text-muted-custom { color: var(--text-muted); }
+
+.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 24px 0;
+}
+
+.info-block {
+  background: rgba(14,165,233,0.05);
+  border: 1px solid rgba(14,165,233,0.2);
+  border-radius: 8px;
+  padding: 14px 18px;
+  font-size: 13px;
+  color: #7dd3fc;
+}
+
+.violation-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-left: 4px solid;
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-bottom: 10px;
+}
+
+.bool-yes { color: var(--low); }
+.bool-no  { color: var(--critical); }
+
+code, pre {
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: #7dd3fc;
+  padding: 1px 6px;
+}
+
+.target-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.target-header {
+  background: var(--bg-card2);
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rec-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+.rec-header {
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rec-priority {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  flex-shrink: 0;
+  background: var(--accent-glow);
+  color: var(--accent);
+  border: 1px solid rgba(14,165,233,0.3);
+}
+
+.rec-body { padding: 14px 18px; }
+.rec-steps { list-style: none; padding: 0; margin: 10px 0 0; }
+.rec-steps li {
+  padding: 5px 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.rec-steps li::before { content: '✓'; color: var(--low); font-weight: 700; flex-shrink: 0; }
+
+/* Scroll animations */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-in {
+  animation: fadeInUp 0.4s ease forwards;
+}
+
+/* Section nav highlight */
+.section-anchor { scroll-margin-top: 80px; }
+
+/* Print */
+@media print {
+  #sidebar { display: none; }
+  #main-content { margin-left: 0; }
+  .topbar { position: static; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     SIDEBAR
+     ============================================================ -->
+<nav id="sidebar">
+  <div class="sidebar-brand">
+    <div class="logo-text">&#x1F6E1; {{ app_name }}</div>
+    <div class="sub-text">FortiGate Security Analyzer v{{ app_version }}</div>
+  </div>
+
+  <div class="sidebar-section-label">Navigation</div>
+  <a href="#section-summary" class="nav-item-custom active">
+    <i class="bi bi-speedometer2"></i> Executive Summary
+  </a>
+  <a href="#section-policies" class="nav-item-custom">
+    <i class="bi bi-table"></i> Policy Analysis
+  </a>
+  <a href="#section-zones" class="nav-item-custom">
+    <i class="bi bi-diagram-3"></i> Zone Isolation
+  </a>
+  <a href="#section-exposure" class="nav-item-custom">
+    <i class="bi bi-globe"></i> Internet Exposure
+  </a>
+  <a href="#section-findings" class="nav-item-custom">
+    <i class="bi bi-exclamation-triangle"></i> Risk Findings
+  </a>
+  {% if target_analyses %}
+  <a href="#section-targets" class="nav-item-custom">
+    <i class="bi bi-crosshair"></i> Target Analysis
+  </a>
+  {% endif %}
+  {% if duplicate_result.total_groups > 0 %}
+  <a href="#section-duplicates" class="nav-item-custom">
+    <i class="bi bi-copy"></i> Duplicate Rules
+    <span style="margin-left:auto; background:rgba(234,179,8,0.2); color:#eab308; border-radius:10px; padding:1px 7px; font-size:10px;">{{ duplicate_result.total_groups }}</span>
+  </a>
+  {% endif %}
+  <a href="#section-recommendations" class="nav-item-custom">
+    <i class="bi bi-patch-check"></i> Recommendations
+  </a>
+  <a href="#section-technical" class="nav-item-custom">
+    <i class="bi bi-code-slash"></i> Technical Details
+  </a>
+
+  <div class="sidebar-section-label">Report Info</div>
+  <div style="padding: 8px 20px; font-size: 11px; color: var(--text-muted);">
+    <div><span style="color:var(--text-secondary)">File:</span> {{ config_file }}</div>
+    <div><span style="color:var(--text-secondary)">VDOM:</span> {{ vdom }}</div>
+    <div><span style="color:var(--text-secondary)">Date:</span> {{ report_date }}</div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div style="font-weight:600; color: var(--text-secondary); margin-bottom:4px;">{{ developer.name }}</div>
+    <div><a href="mailto:{{ developer.email }}">{{ developer.email }}</a></div>
+    <div style="margin-top:4px;"><a href="{{ developer.github }}" target="_blank">GitHub</a> &nbsp;·&nbsp; <a href="{{ developer.linkedin }}" target="_blank">LinkedIn</a></div>
+  </div>
+</nav>
+
+<!-- ============================================================
+     MAIN CONTENT
+     ============================================================ -->
+<div id="main-content">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-title mono">{{ config_file }} &nbsp;/&nbsp; VDOM: {{ vdom }}</div>
+    <div class="d-flex align-items-center gap-3">
+      <span style="font-size:11px; color:var(--text-muted)">{{ report_date }}</span>
+      <span class="classification-badge">{{ classification }}</span>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       SECTION 1: EXECUTIVE SUMMARY
+       ===================================================== -->
+  <section class="page-section section-anchor" id="section-summary">
+    <div class="section-header">
+      <div class="section-icon"><i class="bi bi-speedometer2"></i></div>
+      <div>
+        <h2 class="section-title">Executive Summary</h2>
+        <div class="section-subtitle">FortiGate Configuration Risk Overview — {{ config_file }}</div>
+      </div>
+    </div>
+
+    <!-- Risk count strip -->
+    <div class="risk-strip">
+      <div class="risk-count-item">
+        <div class="risk-count-dot" style="background:var(--critical)"></div>
+        <div>
+          <div class="risk-count-num text-critical">{{ summary.critical_count }}</div>
+          <div class="risk-count-label">Critical</div>
+        </div>
+      </div>
+      <div class="risk-count-item">
+        <div class="risk-count-dot" style="background:var(--high)"></div>
+        <div>
+          <div class="risk-count-num text-high">{{ summary.high_count }}</div>
+          <div class="risk-count-label">High</div>
+        </div>
+      </div>
+      <div class="risk-count-item">
+        <div class="risk-count-dot" style="background:var(--medium)"></div>
+        <div>
+          <div class="risk-count-num text-medium">{{ summary.medium_count }}</div>
+          <div class="risk-count-label">Medium</div>
+        </div>
+      </div>
+      <div class="risk-count-item">
+        <div class="risk-count-dot" style="background:var(--low)"></div>
+        <div>
+          <div class="risk-count-num text-low">{{ summary.low_count }}</div>
+          <div class="risk-count-label">Low</div>
+        </div>
+      </div>
+      <div class="risk-count-item">
+        <div class="risk-count-dot" style="background:var(--info)"></div>
+        <div>
+          <div class="risk-count-num" style="color:var(--info)">{{ summary.info_count }}</div>
+          <div class="risk-count-label">Info</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <!-- Metrics column -->
+      <div class="col-lg-8">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <div class="metric-card">
+              <div class="metric-value text-accent">{{ summary.total_policies }}</div>
+              <div class="metric-label">Total Policies</div>
+              <div class="metric-sub">{{ summary.active_policies }} active &bull; {{ summary.total_policies - summary.active_policies }} disabled</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="metric-card">
+              <div class="metric-value" style="color:var(--high)">{{ summary.exposed_services }}</div>
+              <div class="metric-label">Exposed Services</div>
+              <div class="metric-sub">{{ summary.mgmt_exposures }} management ports exposed</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="metric-card">
+              <div class="metric-value text-critical">{{ summary.zone_violations }}</div>
+              <div class="metric-label">Zone Violations</div>
+              <div class="metric-sub">Isolation boundary breaches</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="metric-card">
+              <div class="metric-value" style="color:var(--accent2)">{{ summary.total_interfaces }}</div>
+              <div class="metric-label">Interfaces</div>
+              <div class="metric-sub">{{ summary.total_zones }} zones defined</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="metric-card">
+              <div class="metric-value" style="color:#7dd3fc">{{ summary.total_vips }}</div>
+              <div class="metric-label">VIP / DNAT Rules</div>
+              <div class="metric-sub">Port forwarding entries</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="metric-card">
+              <div class="metric-value text-accent">{{ summary.total_findings }}</div>
+              <div class="metric-label">Total Findings</div>
+              <div class="metric-sub">Across all policies</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top findings -->
+        {% if top_findings %}
+        <div class="chart-card mt-3">
+          <div class="chart-title"><i class="bi bi-exclamation-triangle me-1"></i>Top Risk Findings</div>
+          {% for f in top_findings %}
+          <div class="d-flex align-items-start gap-3 py-2" style="border-bottom: 1px solid var(--border)">
+            <span class="badge-risk badge-{{ f.level }}">{{ f.level }}</span>
+            <div>
+              <div style="font-size:13px; font-weight:600;">{{ f.category }}</div>
+              <div style="font-size:11px; color:var(--text-muted);">Policy ID: {{ f.policy_id }} &mdash; {{ f.rule_name }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Charts column -->
+      <div class="col-lg-4">
+        <!-- Security score -->
+        <div class="score-card mb-3">
+          <div class="chart-title">Security Score</div>
+          <div class="score-ring" style="
+            border-color: {% if summary.overall_score >= 70 %}var(--low){% elif summary.overall_score >= 40 %}var(--medium){% else %}var(--critical){% endif %};
+            color: {% if summary.overall_score >= 70 %}var(--low){% elif summary.overall_score >= 40 %}var(--medium){% else %}var(--critical){% endif %};
+          ">{{ summary.overall_score }}</div>
+          <div style="font-size: 24px; font-weight:800; color: var(--text-primary);">Grade {{ summary.score_grade }}</div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-top:4px;">Out of 100 — Higher is better</div>
+        </div>
+
+        <!-- Risk distribution pie -->
+        <div class="chart-card">
+          <div class="chart-title"><i class="bi bi-pie-chart me-1"></i>Risk Distribution</div>
+          <div id="chart-risk-dist" style="height:220px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Policy action chart -->
+    <div class="row g-3 mt-1">
+      <div class="col-md-6">
+        <div class="chart-card">
+          <div class="chart-title"><i class="bi bi-bar-chart me-1"></i>Policy Actions</div>
+          <div id="chart-policy-actions" style="height:200px;"></div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="chart-card">
+          <div class="chart-title"><i class="bi bi-shield-exclamation me-1"></i>Top Internet Exposures</div>
+          <div id="chart-exposure" style="height:200px;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================
+       SECTION 2: POLICY ANALYSIS TABLE
+       ===================================================== -->
+  <section class="page-section section-anchor" id="section-policies">
+    <div class="section-header">
+      <div class="section-icon"><i class="bi bi-table"></i></div>
+      <div>
+        <h2 class="section-title">Firewall Policy Analysis</h2>
+        <div class="section-subtitle">{{ summary.total_policies }} total rules — click column headers to sort, use search to filter</div>
+      </div>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table id="policy-table" class="table-custom" style="width:100%">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Src Interface</th>
+            <th>Dst Interface</th>
+            <th>Src Address</th>
+            <th>Dst Address</th>
+            <th>Service</th>
+            <th>Action</th>
+            <th>NAT</th>
+            <th>Log</th>
+            <th>IPS</th>
+            <th>AV</th>
+            <th>Status</th>
+            <th>Risk</th>
+            <th>Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in policies %}
+          <tr>
+            <td class="mono">{{ p.policy_id }}</td>
+            <td style="max-width:160px; word-break:break-word;">{{ p.name or '—' }}</td>
+            <td>
+              <div class="tag-list">
+                {% for i in p.srcintf %}<span class="tag">{{ i }}</span>{% endfor %}
+              </div>
+            </td>
+            <td>
+              <div class="tag-list">
+                {% for i in p.dstintf %}<span class="tag">{{ i }}</span>{% endfor %}
+              </div>
+            </td>
+            <td style="max-width:140px;">
+              <div class="tag-list">
+                {% for a in p.srcaddr %}<span class="tag">{{ a }}</span>{% endfor %}
+              </div>
+            </td>
+            <td style="max-width:140px;">
+              <div class="tag-list">
+                {% for a in p.dstaddr %}<span class="tag">{{ a }}</span>{% endfor %}
+              </div>
+            </td>
+            <td style="max-width:130px;">
+              <div class="tag-list">
+                {% for s in p.service %}<span class="tag">{{ s }}</span>{% endfor %}
+              </div>
+            </td>
+            <td>
+              {% if p.action == 'accept' %}
+                <span style="color:var(--low); font-weight:600; font-size:11px;">ACCEPT</span>
+              {% elif p.action == 'deny' %}
+                <span style="color:var(--critical); font-weight:600; font-size:11px;">DENY</span>
+              {% else %}
+                <span style="color:var(--medium); font-weight:600; font-size:11px;">{{ p.action | upper }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if p.nat %}<span class="bool-yes">✓</span>{% else %}<span class="bool-no">✗</span>{% endif %}
+            </td>
+            <td>
+              {% if p.logtraffic == 'all' %}
+                <span class="bool-yes">ALL</span>
+              {% elif p.logtraffic == 'utm' %}
+                <span class="text-medium">UTM</span>
+              {% else %}
+                <span class="bool-no">OFF</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if p.ips_sensor %}<span class="bool-yes">✓</span>{% else %}<span class="bool-no">✗</span>{% endif %}
+            </td>
+            <td>
+              {% if p.av_profile %}<span class="bool-yes">✓</span>{% else %}<span class="bool-no">✗</span>{% endif %}
+            </td>
+            <td>
+              {% if p.status == 'enable' %}
+                <span style="color:var(--low); font-size:11px; font-weight:600;">ON</span>
+              {% else %}
+                <span style="color:var(--text-muted); font-size:11px;">OFF</span>
+              {% endif %}
+            </td>
+            <td><span class="badge-risk badge-{{ p.risk_level }}">{{ p.risk_level }}</span></td>
+            <td class="mono">{{ p.risk_score }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- =====================================================
+       SECTION 3: ZONE ISOLATION ANALYSIS
+       ===================================================== -->
+  <section class="page-section section-anchor" id="section-zones">
+    <div class="section-header">
+      <div class="section-icon"><i class="bi bi-diagram-3"></i></div>
+      <div>
+        <h2 class="section-title">Zone Isolation Analysis</h2>
+        <div class="section-subtitle">Traffic matrix and segmentation violation detection</div>
+      </div>
+    </div>
+
+    {% if zone_violations %}
+    <div class="mb-4">
+      <div style="font-size:13px; font-weight:600; margin-bottom:12px; color:var(--text-secondary);">
+        <i class="bi bi-exclamation-octagon me-2" style="color:var(--critical)"></i>
+        {{ zone_violations | length }} Zone Isolation Violation(s) Detected
+      </div>
+      {% for v in zone_violations %}
+      <div class="violation-card" style="border-left-color: var(--{{ v.risk | lower }}, var(--info))">
+        <div class="d-flex align-items-center gap-3 mb-2">
+          <span class="badge-risk badge-{{ v.risk }}">{{ v.risk }}</span>
+          <span class="mono" style="font-size:13px; font-weight:600;">
+            {{ v.src }} <span style="color:var(--accent)">→</span> {{ v.dst }}
+          </span>
+          <span style="font-size:11px; color:var(--text-muted);">{{ v.policies | length }} rule(s)</span>
+        </div>
+        <div style="font-size:13px; color:var(--text-secondary);">{{ v.description }}</div>
+        <div style="margin-top:6px;">
+          {% for pid in v.policies[:5] %}
+          <span style="background:rgba(14,165,233,0.1); border:1px solid rgba(14,165,233,0.2); color:#7dd3fc; padding:2px 8px; border-radius:4px; font-size:10px; font-family:'JetBrains Mono',monospace; margin:2px;">Policy #{{ pid }}</span>
+          {% endfor %}
+          {% if v.policies | length > 5 %}
+          <span style="font-size:11px; color:var(--text-muted);">+{{ v.policies | length - 5 }} more</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="info-block mb-4">
+      <i class="bi bi-check-circle me-2"></i>No critical zone isolation violations detected.
+    </div>
+    {% endif %}
+
+    <!-- Zone heatmap -->
+    <div class="chart-card mb-4">
+      <div class="chart-title"><i class="bi bi-grid-3x3-gap me-1"></i>Zone-to-Zone Traffic Heatmap</div>
+      <div id="chart-zone-heatmap" style="height:420px;"></div>
+    </div>
+
+    <!-- Zone matrix table -->
+    {% if matrix_table.zones %}
+    <div style="overflow-x:auto;">
+      <table class="zone-matrix-table">
+        <thead>
+          <tr>
+            <th>SRC \ DST</th>
+            {% for z in matrix_table.zones %}<th>{{ z }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in matrix_table.rows %}
+          <tr>
+            <th>{{ row.zone }}</th>
+            {% for cell in row.cells %}
+            <td class="zone-cell-{% if cell.risk == '-' %}self{% elif cell.risk == '' %}empty{% else %}{{ cell.risk }}{% endif %}">
+              {{ cell.risk or '—' }}
+              {% if cell.policies %}<br><span style="font-size:9px; opacity:0.7;">{{ cell.policies | length }}r</span>{% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- =====================================================
+       SECTION 4: INTERNET EXPOSURE
+       ===================================================== -->
+  <section class="page-section section-anchor" id="section-exposure">
+    <div class="section-header">
+      <div class="section-icon"><i class="bi bi-globe"></i></div>
+      <div>
+        <h2 class="section-title">Internet Exposure Analysis</h2>
+        <div class="section-subtitle">Services and ports reachable from the Internet</div>
+      </div>
+    </div>
+
+    {% if exposed_services %}
+    <div style="overflow-x:auto;">
+      <table id="exposure-table" class="table-custom" style="width:100%">
+        <thead>
+          <tr>
+            <th>Risk</th>
+            <th>Policy ID</th>
+            <th>Policy Name</th>
+            <th>Ext. Interface</th>
+            <th>Service</th>
+            <th>Ports</th>
+            <th>Destination</th>
+            <th>Internal IP</th>
+            <th>VIP</th>
+            <th>Type</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in exposed_services %}
+          <tr>
+            <td><span class="badge-risk badge-{{ e.risk }}">{{ e.risk }}</span></td>
+            <td class="mono">{{ e.policy_id }}</td>
+            <td>{{ e.policy_name or '—' }}</td>
+            <td><span class="tag">{{ e.external_interface }}</span></td>
+            <td class="mono">{{ e.service }}</td>
+            <td>
+              {% for p in e.ports %}<span class="tag">{{ p }}</span>{% endfor %}
+            </td>
+            <td class="mono" style="max-width:140px; word-break:break-all;">{{ e.destination }}</td>
+            <td class="mono">{{ e.internal_ip or '—' }}</td>
+            <td>
+              {% if e.is_vip %}<span class="bool-yes">VIP</span>{% else %}<span class="text-muted-custom">—</span>{% endif %}
+            </td>
+            <td style="font-size:11px; color:var(--text-muted);">{{ e.type }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- VIP Mappings -->
+    {% if vip_mappings %}
+    <div class="mt-4">
+      <div style="font-size:13px; font-weight:600; margin-bottom:12px; color:var(--text-secondary);">
+        <i class="bi bi-arrow-left-right me-2" style="color:var(--accent)"></i>
+        VIP / DNAT Mappings ({{ vip_mappings | length }})
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="table-custom">
+          <thead>
+            <tr>
+              <th>Name</th><th>External IP</th><th>Interface</th><th>Internal IP</th><th>Port Fwd</th><th>Ext Port</th><th>Int Port</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in vip_mappings %}
+            <tr>
+              <td class="mono">{{ v.name }}</td>
+              <td class="mono">{{ v.external_ip or '—' }}</td>
+              <td><span class="tag">{{ v.external_interface or '—' }}</span></td>
+              <td class="mono">{{ v.internal_ip or '—' }}</td>
+              <td>{% if v.port_forward %}<span class="bool-yes">✓</span>{% else %}<span class="text-muted-custom">—</span>{% endif %}</td>
+              <td class="mono">{{ v.external_port or '—' }}</td>
+              <td class="mono">{{ v.mapped_port or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="info-block">
+      <i class="bi bi-check-circle me-2"></i>No inbound Internet-accessible services detected.
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- =====================================================
+       SECTION 5: RISK FINDINGS
+       ===================================================== -->
+  <section class="page-section section-anchor" id="section-findings">
+    <div class="section-header">
+      <div class="section-icon"><i class="bi bi-exclamation-triangle"></i></div>
+      <div>
+        <h2 class="section-title">Risk Findings</h2>
+        <div class="section-subtitle">{{ summary.total_findings }} findings across all policies</div>
+      </div>
+    </div>
+
+    <!-- Filter buttons -->
+    <div class="d-flex gap-2 mb-4 flex-wrap">
+      <button class="btn btn-sm" style="background:var(--bg-card2); border:1px solid var(--border); color:var(--text-primary);" onclick="filterFindings('ALL')">All ({{ summary.total_findings }})</button>
+      <button class="btn btn-sm" style="background:var(--critical-bg); border:1px solid rgba(239,68,68,0.3); color:var(--critical);" onclick="filterFindings('CRITICAL')">Critical ({{ summary.critical_count }})</button>
+      <button class="btn btn-sm" style="background:var(--high-bg); border:1px solid rgba(249,115,22,0.3); color:var(--high);" onclick="filterFindings('HIGH')">High ({{ summary.high_count }})</button>
+      <button class="btn btn-sm" style="background:var(--medium-bg); border:1px solid rgba(234,179,8,0.3); color:var(--medium);" onclick="filterFindings('MEDIUM')">Medium ({{ summary.medium_count }})</button>
+      <button class="btn btn-sm" style="background:var(--low-bg); border:1px solid rgba(34,197,94,0.3); color:var(--low);" onclick="filterFindings('LOW')">Low ({{ summary.low_count }})</button>
+    </div>
+
+    <div id="findings-container">
+      {% for f in risk_findings %}
+      <div class="finding-card" data-level="{{ f.level }}">
+        <div class="finding-header" onclick="toggleFinding(this)">
+          <span class="finding-id">{{ f.id }}</span>
+          <span class="badge-risk badge-{{ f.level }}">{{ f.level }}</span>
+          <span class="finding-title">{{ f.category }}</span>
+          <span class="mono" style="font-size:11px; color:var(--text-muted);">Policy #{{ f.policy_id }}</span>
+          <span style="font-size:11px; color:var(--text-muted);">Score: {{ f.score }}</span>
+          <i class="bi bi-chevron-down" style="color:var(--text-muted); transition:transform 0.2s; margin-left:auto;"></i>
+        </div>
+        <div class="finding-body" style="display:none;">
+          <div class="finding-meta">
+            <div class="meta-item">
+              <div class="meta-label">Policy ID</div>
+              <div class="meta-value">{{ f.policy_id }}</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">Rule Name</div>
+              <div class="meta-value">{{ f.rule_name or '—' }}</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">Source</div>
+              <div class="meta-value">{{ f.source }}</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">Destination</div>
+              <div class="meta-value">{{ f.destination }}</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">Service</div>
+              <div class="meta-value">{{ f.service }}</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">Risk Score</div>
+              <div class="meta-value">{{ f.score }} / 10</div>
+            </div>
+          </div>
+
+          <div class="finding-desc" style="border-left-color: {{ f.color }};">
+            {{ f.description }}
+          </div>
+
+          {% if f.mitre_links %}
+          <div style="margin-bottom:12px;">
+            <div style="font-size:10px; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); margin-bottom:6px;">MITRE ATT&amp;CK</div>
+            {% for m in f.mitre_links %}
+            <a href="{{ m.url }}" target="_blank" class="mitre-tag">
+              <i class="bi bi-shield-check"></i> {{ m.id }}
+            </a>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          {% if f.recommendations %}
+          <div>
+            <div style="font-size:10px; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); margin-bottom:8px;">Remediation Steps</div>
+            <ul class="recommendations-list">
+              {% for rec in f.recommendations %}
+              <li>{{ rec }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- =====================================================
+       SECTION 6: TARGET IP ANALYSIS (conditional)
+       ===================================================== -->
+  {% if target_analyses %}
+  <section class="page-section section-anchor" id="section-targets">
+    <div class="section-header">
+      <div class="section-icon"><i class="bi bi-crosshair"></i></div>
+      <div>
+        <h2 class="section-title">Target IP Analysis</h2>
+        <div class="section-subtitle">Bidirectional access analysis for {{ target_analyses | length }} target IP(s)</div>
+      </div>
+    </div>
+
+    {% for t in target_analyses %}
+    <div class="target-card">
+      <div class="target-header">
+        <i class="bi bi-bullseye" style="font-size:20px; color:var(--accent);"></i>
+        <div>
+          <div class="mono" style="font-size:16px; font-weight:700;">{{ t.target }}</div>
+          <div style="display:flex; gap:10px; margin-top:4px; flex-wrap:wrap;">
+            <span class="badge-risk badge-{{ t.highest_risk }}">{{ t.highest_risk }}</span>
+            {% if t.internet_accessible %}
+            <span style="background:var(--critical-bg); border:1px solid rgba(239,68,68,0.3); color:var(--critical); padding:2px 10px; border-radius:4px; font-size:10px; font-weight:700;">INTERNET ACCESSIBLE</span>
+            {% endif %}
+            {% if t.lateral_movement_risk %}
+            <span style="background:var(--high-bg); border:1px solid rgba(249,115,22,0.3); color:var(--high); padding:2px 10px; border-radius:4px; font-size:10px; font-weight:700;">LATERAL MOVEMENT RISK</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:16px 20px;">
+        {% if t.risk_summary %}
+        <div class="mb-3">
+          {% for rs in t.risk_summary %}
+          <div style="font-size:12px; color:var(--text-secondary); padding:4px 0;">
+            <i class="bi bi-exclamation-circle me-2" style="color:var(--high);"></i>{{ rs }}
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Inbound -->
+        {% if t.inbound %}
+        <div style="margin-bottom:16px;">
+          <div style="font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:8px; display:flex; align-items:center; gap:8px;">
+            <i class="bi bi-arrow-down-circle" style="color:var(--critical);"></i>
+            Inbound Traffic — {{ t.inbound | length }} rule(s) reaching this host
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="table-custom" style="font-size:12px;">
+              <thead>
+                <tr>
+                  <th>Policy</th><th>Name</th><th>Src Zone</th><th>Src Addr</th><th>Service</th><th>Log</th><th>IPS</th><th>VIP</th><th>Risk</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for e in t.inbound %}
+                <tr>
+                  <td class="mono">{{ e.policy_id }}</td>
+                  <td>{{ e.policy_name or '—' }}</td>
+                  <td><span class="tag">{{ e.src_zone }}</span></td>
+                  <td class="mono" style="font-size:11px;">{{ e.src_address }}</td>
+                  <td>
+                    {% for s in e.service %}<span class="tag">{{ s }}</span>{% endfor %}
+                  </td>
+                  <td>{% if e.has_logging %}<span class="bool-yes">✓</span>{% else %}<span class="bool-no">✗</span>{% endif %}</td>
+                  <td>{% if e.has_ips %}<span class="bool-yes">✓</span>{% else %}<span class="bool-no">✗</span>{% endif %}</td>
+                  <td>{% if e.via_vip %}<span class="bool-yes">✓</span>{% else %}<span class="text-muted-custom">—</span>{% endif %}</td>
+                  <td><span class="badge-risk badge-{{ e.risk_level }}">{{ e.risk_level }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Outbound -->
+        {% if t.outbound %}
+        <div>
+          <div style="font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:8px; display:flex; align-items:center; gap:8px;">
+            <i class="bi bi-arrow-up-circle" style="color:var(--medium);"></i>
+            Outbound Traffic — {{ t.outbound | length }} rule(s) originating from this host
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="table-custom" style="font-size:12px;">
+              <thead>
+                <tr>
+                  <th>Policy</th><th>Name</th><th>Dst Zone</th><th>Dst Addr</th><th>Service</th><th>NAT</th><th>Risk</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for e in t.outbound %}
+                <tr>
+                  <td class="mono">{{ e.policy_id }}</td>
+                  <td>{{ e.policy_name or '—' }}</td>
+                  <td><span class="tag">{{ e.dst_zone }}</span></td>
+                  <td class="mono" style="font-size:11px;">{{ e.dst_address }}</td>
+                  <td>
+                    {% for s in e.service %}<span class="tag">{{ s }}</span>{% endfor %}
+                  </td>
+                  <td>{% if e.nat_applied %}<span class="bool-yes">✓</span>{% else %}<span class="text-muted-custom">—</span>{% endif %}</td>
+                  <td><span class="badge-risk badge-{{ e.risk_level }}">{{ e.risk_level }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if not t.inbound and not t.outbound %}
+        <div class="info-block" style="font-size:12px;">
+          <i class="bi bi-info-circle me-2"></i>
+          No matching policy rules found for this target IP in the analyzed VDOM.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <!-- =====================================================
+       SECTION 7: DUPLICATE / SHADOW / MERGEABLE RULES
+       ===================================================== -->
+  {% if duplicate_result.total_groups > 0 %}
+  <section class="page-section section-anchor" id="section-duplicates">
+    <div class="section-header">
+      <div class="section-icon"><i class="bi bi-copy"></i></div>
+      <div>
+        <h2 class="section-title">Duplicate &amp; Redundant Rules</h2>
+        <div class="section-subtitle">
+          {{ duplicate_result.total_groups }} redundancy group(s) detected
+          across {{ duplicate_result.total_affected_policies }} policies
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="stat-card" style="border-left:3px solid var(--high);">
+          <div class="stat-value" style="color:var(--high);">{{ duplicate_result.exact_count }}</div>
+          <div class="stat-label">Exact Duplicates</div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Same match criteria — one copy is dead code</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-card" style="border-left:3px solid var(--high);">
+          <div class="stat-value" style="color:var(--high);">{{ duplicate_result.shadow_count }}</div>
+          <div class="stat-label">Shadow Rules</div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Earlier rule covers all traffic — later rule unreachable</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-card" style="border-left:3px solid var(--medium);">
+          <div class="stat-value" style="color:var(--medium);">{{ duplicate_result.mergeable_count }}</div>
+          <div class="stat-label">Mergeable Rules</div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Could be consolidated into a single cleaner rule</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter buttons -->
+    <div class="d-flex gap-2 mb-4 flex-wrap">
+      <button class="btn btn-sm" style="background:var(--bg-card2); border:1px solid var(--border); color:var(--text-primary);" onclick="filterDuplicates('all')">All ({{ duplicate_result.total_groups }})</button>
+      <button class="btn btn-sm" style="background:var(--high-bg); border:1px solid rgba(249,115,22,0.3); color:var(--high);" onclick="filterDuplicates('exact')">Exact ({{ duplicate_result.exact_count }})</button>
+      <button class="btn btn-sm" style="background:var(--high-bg); border:1px solid rgba(249,115,22,0.3); color:var(--high);" onclick="filterDuplicates('shadow')">Shadow ({{ duplicate_result.shadow_count }})</button>
+      <button class="btn btn-sm" style="background:var(--medium-bg); border:1px solid rgba(234,179,8,0.3); color:var(--medium);" onclick="filterDuplicates('mergeable')">Mergeable ({{ duplicate_result.mergeable_count }})</button>
+    </div>
+
+    <!-- Duplicate groups -->
+    <div id="dup-container">
+    {% for g in duplicate_result.groups %}
+    <div class="finding-card" data-dup-type="{{ g.duplicate_type }}">
+      <div class="finding-header" onclick="toggleFinding(this)">
+        <span class="finding-id" style="font-size:10px;">{{ g.group_id }}</span>
+        <span class="badge-risk badge-{{ g.severity }}">{{ g.severity }}</span>
+        <span style="font-size:11px; color:var(--accent); font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">
+          {% if g.duplicate_type == 'exact' %}Exact Duplicate
+          {% elif g.duplicate_type == 'shadow' %}Shadow Rule
+          {% else %}Mergeable{% endif %}
+        </span>
+        <span class="finding-title" style="font-size:13px;">{{ g.title }}</span>
+        <i class="bi bi-chevron-down" style="color:var(--text-muted); transition:transform 0.2s; margin-left:auto;"></i>
+      </div>
+      <div class="finding-body" style="display:none;">
+        <!-- Description -->
+        <div class="finding-desc" style="border-left-color:{{ g.severity | risk_color }}; margin-bottom:16px;">
+          {{ g.description }}
+        </div>
+
+        <!-- Affected policies table -->
+        <div style="font-size:10px; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); margin-bottom:8px;">Affected Policies</div>
+        <div style="overflow-x:auto; margin-bottom:16px;">
+          <table style="width:100%; border-collapse:collapse; font-size:12px;">
+            <thead>
+              <tr style="background:var(--bg-card2);">
+                <th style="padding:6px 10px; text-align:left; color:var(--text-muted); font-weight:500; border-bottom:1px solid var(--border);">ID</th>
+                <th style="padding:6px 10px; text-align:left; color:var(--text-muted); font-weight:500; border-bottom:1px solid var(--border);">Name</th>
+                <th style="padding:6px 10px; text-align:left; color:var(--text-muted); font-weight:500; border-bottom:1px solid var(--border);">Status</th>
+                <th style="padding:6px 10px; text-align:left; color:var(--text-muted); font-weight:500; border-bottom:1px solid var(--border);">Source Intf</th>
+                <th style="padding:6px 10px; text-align:left; color:var(--text-muted); font-weight:500; border-bottom:1px solid var(--border);">Dst Intf</th>
+                <th style="padding:6px 10px; text-align:left; color:var(--text-muted); font-weight:500; border-bottom:1px solid var(--border);">Src Addr</th>
+                <th style="padding:6px 10px; text-align:left; color:var(--text-muted); font-weight:500; border-bottom:1px solid var(--border);">Dst Addr</th>
+                <th style="padding:6px 10px; text-align:left; color:var(--text-muted); font-weight:500; border-bottom:1px solid var(--border);">Service</th>
+                <th style="padding:6px 10px; text-align:left; color:var(--text-muted); font-weight:500; border-bottom:1px solid var(--border);">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+            {% for p in g.policies %}
+            <tr style="border-bottom:1px solid var(--border);">
+              <td style="padding:6px 10px;" class="mono">#{{ p.policy_id }}</td>
+              <td style="padding:6px 10px; color:var(--text-primary);">{{ p.policy_name }}</td>
+              <td style="padding:6px 10px;">
+                <span style="font-size:10px; padding:2px 6px; border-radius:4px;
+                  {% if p.status == 'enabled' %}background:rgba(34,197,94,0.15); color:var(--low);
+                  {% else %}background:rgba(107,114,128,0.2); color:var(--text-muted);{% endif %}">
+                  {{ p.status }}
+                </span>
+              </td>
+              <td style="padding:6px 10px; font-size:11px; color:var(--text-secondary);">{{ p.srcintf | join(', ') }}</td>
+              <td style="padding:6px 10px; font-size:11px; color:var(--text-secondary);">{{ p.dstintf | join(', ') }}</td>
+              <td style="padding:6px 10px; font-size:11px; color:var(--text-secondary);">{{ p.srcaddr[:3] | join(', ') }}{% if p.srcaddr | length > 3 %} +{{ p.srcaddr | length - 3 }} more{% endif %}</td>
+              <td style="padding:6px 10px; font-size:11px; color:var(--text-secondary);">{{ p.dstaddr[:3] | join(', ') }}{% if p.dstaddr | length > 3 %} +{{ p.dstaddr | length - 3 }} more{% endif %}</td>
+              <td style="padding:6px 10px; font-size:11px; color:var(--text-secondary);">{{ p.service[:3] | join(', ') }}{% if p.service | length > 3 %} +{{ p.service | length - 3 }} more{% endif %}</td>
+              <td style="padding:6px 10px;">
+                <span style="font-size:10px; padding:2px 6px; border-radius:4px;
+                  {% if p.action == 'accept' %}background:rgba(34,197,94,0.15); color:var(--low);
+                  {% else %}background:rgba(239,68,68,0.15); color:var(--critical);{% endif %}">
+                  {{ p.action | upper }}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Recommendation -->
+        <div>
+          <div style="font-size:10px; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); margin-bottom:8px;">Recommendation</div>
+          <div style="background:rgba(34,197,94,0.05); border-left:3px solid var(--low); padding:10px 14px; border-radius:4px; font-size:13px; color:var(--text-secondary);">
+            {{ g.recommendation }}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- =====================================================
+       SECTION 8: RECOMMENDATIONS
+       ===================================================== -->
+  <section class="page-section section-anchor" id="section-recommendations">
+    <div class="section-header">
+      <div class="section-icon"><i class="bi bi-patch-check"></i></div>
+      <div>
+        <h2 class="section-title">Recommendations & Remediation</h2>
+        <div class="section-subtitle">Prioritized action plan based on identified risks</div>
+      </div>
+    </div>
+
+    {% for rec in recommendations %}
+    <div class="rec-card">
+      <div class="rec-header">
+        <div class="rec-priority">{{ rec.priority }}</div>
+        <span class="badge-risk badge-{{ rec.severity }}">{{ rec.severity }}</span>
+        <div style="font-size:14px; font-weight:600;">{{ rec.title }}</div>
+      </div>
+      <div class="rec-body">
+        <div style="font-size:13px; color:var(--text-secondary); margin-bottom:8px;">{{ rec.description }}</div>
+        <ul class="rec-steps">
+          {% for step in rec.steps %}
+          <li>{{ step }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+
+  <!-- =====================================================
+       SECTION 8: TECHNICAL DETAILS
+       ===================================================== -->
+  <section class="page-section section-anchor" id="section-technical">
+    <div class="section-header">
+      <div class="section-icon"><i class="bi bi-code-slash"></i></div>
+      <div>
+        <h2 class="section-title">Technical Details</h2>
+        <div class="section-subtitle">Interfaces, VIPs, addresses and service objects</div>
+      </div>
+    </div>
+
+    <!-- Interfaces -->
+    {% if interfaces %}
+    <div class="mb-4">
+      <div style="font-size:13px; font-weight:600; color:var(--text-secondary); margin-bottom:12px;">
+        <i class="bi bi-ethernet me-2" style="color:var(--accent)"></i>Network Interfaces ({{ interfaces | length }})
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="iface-table" class="table-custom" style="width:100%">
+          <thead>
+            <tr>
+              <th>Name</th><th>IP / CIDR</th><th>Alias</th><th>Role</th><th>Type</th><th>VDOM</th><th>Allow Access</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for i in interfaces %}
+            <tr>
+              <td class="mono">{{ i.name }}</td>
+              <td class="mono">{{ i.cidr or '—' }}</td>
+              <td>{{ i.alias or '—' }}</td>
+              <td>
+                {% if i.is_wan %}<span style="color:var(--high); font-size:11px; font-weight:600;">WAN</span>
+                {% elif i.is_management %}<span style="color:var(--critical); font-size:11px; font-weight:600;">MGMT</span>
+                {% elif i.is_dmz %}<span style="color:var(--medium); font-size:11px; font-weight:600;">DMZ</span>
+                {% else %}<span style="color:var(--text-muted); font-size:11px;">{{ i.role or '—' }}</span>
+                {% endif %}
+              </td>
+              <td><span class="tag">{{ i.interface_type }}</span></td>
+              <td class="mono">{{ i.vdom }}</td>
+              <td>
+                <div class="tag-list">
+                  {% for a in i.allowaccess %}<span class="tag">{{ a }}</span>{% endfor %}
+                </div>
+              </td>
+              <td>
+                {% if i.status == 'up' %}<span class="bool-yes">UP</span>{% else %}<span class="bool-no">DOWN</span>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Address objects -->
+    {% if addresses %}
+    <div class="mb-4">
+      <div style="font-size:13px; font-weight:600; color:var(--text-secondary); margin-bottom:12px;">
+        <i class="bi bi-geo-alt me-2" style="color:var(--accent)"></i>Address Objects ({{ addresses | length }})
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="addr-table" class="table-custom" style="width:100%">
+          <thead>
+            <tr><th>Name</th><th>Type</th><th>Value</th><th>Comment</th></tr>
+          </thead>
+          <tbody>
+            {% for a in addresses %}
+            <tr>
+              <td class="mono">{{ a.name }}</td>
+              <td><span class="tag">{{ a.type }}</span></td>
+              <td class="mono">{{ a.value or '—' }}</td>
+              <td style="font-size:12px; color:var(--text-muted);">{{ a.comment or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Service objects -->
+    {% if services %}
+    <div>
+      <div style="font-size:13px; font-weight:600; color:var(--text-secondary); margin-bottom:12px;">
+        <i class="bi bi-hdd-network me-2" style="color:var(--accent)"></i>Service Objects ({{ services | length }})
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="svc-table" class="table-custom" style="width:100%">
+          <thead>
+            <tr><th>Name</th><th>Protocol</th><th>Ports</th><th>Comment</th></tr>
+          </thead>
+          <tbody>
+            {% for s in services %}
+            <tr>
+              <td class="mono">{{ s.name }}</td>
+              <td><span class="tag">{{ s.protocol or '—' }}</span></td>
+              <td>
+                <div class="tag-list">
+                  {% for p in s.ports %}<span class="tag">{{ p }}</span>{% endfor %}
+                </div>
+              </td>
+              <td style="font-size:12px; color:var(--text-muted);">{{ s.comment or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- Footer -->
+  <div style="padding:24px 32px; text-align:center; font-size:11px; color:var(--text-muted); border-top:1px solid var(--border);">
+    <span class="classification-badge" style="margin-bottom:8px; display:inline-block;">{{ classification }}</span><br>
+    Generated by <strong>{{ app_name }}</strong> v{{ app_version }} &nbsp;|&nbsp; {{ report_date }}<br>
+    <span style="margin-top:4px; display:block;">
+      {{ developer.name }} &nbsp;&bull;&nbsp;
+      <a href="mailto:{{ developer.email }}" style="color:var(--accent);">{{ developer.email }}</a> &nbsp;&bull;&nbsp;
+      <a href="{{ developer.github }}" target="_blank" style="color:var(--accent);">GitHub</a>
+    </span>
+  </div>
+
+</div><!-- /#main-content -->
+
+<!-- ============================================================
+     SCRIPTS
+     ============================================================ -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+
+<script>
+// ============================================================
+// DataTables init
+// ============================================================
+$(document).ready(function() {
+  const tableConfig = {
+    pageLength: 25,
+    responsive: false,
+    language: {
+      search: "",
+      searchPlaceholder: "Search...",
+    },
+    dom: '<"d-flex align-items-center justify-content-between mb-3"<"d-flex align-items-center gap-2"lf>i>tp',
+  };
+
+  $('#policy-table').DataTable({...tableConfig, order: [[14, 'desc']]});
+  $('#exposure-table').DataTable({...tableConfig, order: [[0, 'desc']]});
+  $('#iface-table').DataTable({...tableConfig, pageLength: 15, order: [[0, 'asc']]});
+  $('#addr-table').DataTable({...tableConfig, pageLength: 15, order: [[0, 'asc']]});
+  $('#svc-table').DataTable({...tableConfig, pageLength: 15, order: [[0, 'asc']]});
+});
+
+// ============================================================
+// Plotly charts
+// ============================================================
+const plotlyConfig = {responsive: true, displayModeBar: false};
+
+{% if chart_risk_distribution %}
+try {
+  const riskChart = {{ chart_risk_distribution | safe }};
+  Plotly.newPlot('chart-risk-dist', riskChart.data, riskChart.layout, plotlyConfig);
+} catch(e) { console.warn('Risk chart error:', e); }
+{% endif %}
+
+{% if chart_policy_actions %}
+try {
+  const actChart = {{ chart_policy_actions | safe }};
+  Plotly.newPlot('chart-policy-actions', actChart.data, actChart.layout, plotlyConfig);
+} catch(e) { console.warn('Policy actions chart error:', e); }
+{% endif %}
+
+{% if chart_zone_heatmap %}
+try {
+  const heatChart = {{ chart_zone_heatmap | safe }};
+  Plotly.newPlot('chart-zone-heatmap', heatChart.data, heatChart.layout, plotlyConfig);
+} catch(e) { console.warn('Zone heatmap error:', e); }
+{% endif %}
+
+{% if chart_exposure %}
+try {
+  const expChart = {{ chart_exposure | safe }};
+  Plotly.newPlot('chart-exposure', expChart.data, expChart.layout, plotlyConfig);
+} catch(e) { console.warn('Exposure chart error:', e); }
+{% endif %}
+
+// ============================================================
+// Finding card toggle
+// ============================================================
+function toggleFinding(header) {
+  const body = header.nextElementSibling;
+  const icon = header.querySelector('.bi-chevron-down');
+  const isOpen = body.style.display !== 'none';
+  body.style.display = isOpen ? 'none' : 'block';
+  if (icon) icon.style.transform = isOpen ? '' : 'rotate(180deg)';
+}
+
+// ============================================================
+// Finding filter
+// ============================================================
+function filterFindings(level) {
+  const cards = document.querySelectorAll('.finding-card');
+  cards.forEach(card => {
+    if (level === 'ALL' || card.dataset.level === level) {
+      card.style.display = 'block';
+    } else {
+      card.style.display = 'none';
+    }
+  });
+}
+
+function filterDuplicates(type) {
+  const cards = document.querySelectorAll('#dup-container .finding-card');
+  cards.forEach(card => {
+    card.style.display = (type === 'all' || card.dataset.dupType === type) ? 'block' : 'none';
+  });
+}
+
+// ============================================================
+// Sidebar active section highlighting
+// ============================================================
+const sections = document.querySelectorAll('.section-anchor');
+const navLinks = document.querySelectorAll('.nav-item-custom');
+
+function highlightNav() {
+  let currentId = '';
+  sections.forEach(section => {
+    const top = section.getBoundingClientRect().top;
+    if (top <= 120) currentId = section.id;
+  });
+  navLinks.forEach(link => {
+    link.classList.toggle('active', link.getAttribute('href') === '#' + currentId);
+  });
+}
+
+window.addEventListener('scroll', highlightNav, {passive: true});
+</script>
+
+</body>
+</html>

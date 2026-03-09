@@ -1,0 +1,21 @@
+# forti_rule_police — Target IP Analysis File
+# ─────────────────────────────────────────────────────────
+# List IP addresses or CIDR subnets to analyse bidirectionally.
+# Lines starting with '#' are ignored.
+# Format: one entry per line — IP or CIDR notation.
+# Copy this file to target.txt and add your IPs.
+# ─────────────────────────────────────────────────────────
+
+# Web Servers (DMZ)
+# 192.168.10.10
+# 192.168.10.11
+
+# Database Servers
+# 10.20.30.0/24
+
+# Management Systems
+# 172.16.1.100
+
+# Example entries (uncomment and modify):
+# 192.168.1.10
+# 10.0.0.0/24
