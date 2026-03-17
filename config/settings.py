@@ -4,7 +4,7 @@ from pathlib import Path
 
 # Project metadata
 APP_NAME = "forti_rule_police"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 APP_DESCRIPTION = "FortiGate Firewall Configuration Analyzer"
 
 DEVELOPER = {
@@ -55,7 +55,7 @@ RISK_MULTIPLIERS = {
 }
 
 # WAN interface/zone name patterns (substring match)
-WAN_PATTERNS = ["wan", "port1", "internet", "outside", "untrust", "external"]
+WAN_PATTERNS = ["wan", "internet", "outside", "untrust", "external"]
 # Canonical WAN zone names (exact match when resolving policies)
 WAN_ZONE_ALIASES = {"wan", "wan1", "wan2", "internet", "outside", "untrust", "external"}
 

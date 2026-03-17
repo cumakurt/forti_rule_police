@@ -77,6 +77,35 @@ class FortiConfigParser:
                 return line
         return None
 
+    def _has_unclosed_quote(self, s: str) -> bool:
+        """True if string has odd number of unescaped double-quotes."""
+        count = 0
+        i = 0
+        while i < len(s):
+            if s[i] == '"' and (i == 0 or s[i - 1] != "\\"):
+                count += 1
+            i += 1
+        return count % 2 == 1
+
+    def _read_full_set_line(self, initial_line: str) -> str:
+        """
+        Read a complete set line. FortiGate allows multi-line quoted values
+        (e.g. certificates, HTML). When the first line has an unclosed quote,
+        keep reading until the quote is closed.
+        """
+        if not initial_line.startswith("set "):
+            return initial_line
+        content = initial_line[4:]
+        if not self._has_unclosed_quote(content):
+            return initial_line
+        while self._pos < len(self._lines):
+            line = self._lines[self._pos]
+            self._pos += 1
+            content += "\n" + line
+            if not self._has_unclosed_quote(content):
+                break
+        return "set " + content
+
     def _parse_block(self) -> dict[str, Any]:
         """
         Parse a config block until 'end' is encountered.
@@ -109,7 +138,8 @@ class FortiConfigParser:
                 entries[entry_key] = entry_data
 
             elif line.startswith("set "):
-                key, value = self._parse_set(line[4:])
+                full_line = self._read_full_set_line(line)
+                key, value = self._parse_set(full_line[4:])
                 result[key] = value
 
             elif line == "next":
@@ -134,7 +164,8 @@ class FortiConfigParser:
                 result[block_name] = self._parse_block()
 
             elif line.startswith("set "):
-                key, value = self._parse_set(line[4:])
+                full_line = self._read_full_set_line(line)
+                key, value = self._parse_set(full_line[4:])
                 result[key] = value
 
             elif line.startswith("edit "):
@@ -152,7 +183,7 @@ class FortiConfigParser:
         try:
             parts = shlex.split(set_line)
         except ValueError as exc:
-            logger.warning(
+            logger.debug(
                 "config_parser.shlex_fallback",
                 extra={"line_preview": set_line[:80], "reason": str(exc)},
             )

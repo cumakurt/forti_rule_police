@@ -6,7 +6,7 @@ from analyzer.risk_analyzer import analyze_policy_risks
 from analyzer.zone_analyzer import analyze_zone_isolation, build_matrix_table
 from analyzer.traffic_flow_analyzer import analyze_traffic_flows
 from analyzer.internet_exposure_analyzer import analyze_internet_exposure
-from analyzer.target_analyzer import load_targets, analyze_targets
+from analyzer.target_analyzer import load_targets, analyze_targets, filter_policies_by_targets
 from analyzer.duplicate_analyzer import analyze_duplicates
 from analyzer.diff_analyzer import diff_policies
 from analyzer.remediation_generator import generate_remediation_script
@@ -129,6 +129,24 @@ class TestTargetAnalyzer:
             assert hasattr(r, "target_ip")
             assert hasattr(r, "inbound")
             assert hasattr(r, "outbound")
+
+    def test_filter_policies_by_targets(self, full_analysis_data):
+        """Test filter_policies_by_targets returns only matching policies."""
+        policies = full_analysis_data["policies"]
+        addresses = full_analysis_data["addresses"]
+        address_groups = full_analysis_data["address_groups"]
+        vips = full_analysis_data["vips"]
+        filtered = filter_policies_by_targets(
+            targets=["192.168.1.50", "172.16.10.10"],
+            policies=policies,
+            addresses=addresses,
+            address_groups=address_groups,
+            vips=vips,
+        )
+        assert isinstance(filtered, list)
+        assert len(filtered) <= len(policies)
+        for p in filtered:
+            assert p in policies
 
 
 class TestDuplicateAnalyzer:

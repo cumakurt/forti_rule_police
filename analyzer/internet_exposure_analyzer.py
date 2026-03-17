@@ -129,7 +129,7 @@ def _collect_wan_interface_names(interfaces: list[Interface]) -> set[str]:
         if iface.is_wan:
             wan.add(iface.name)
     # Always include common WAN interface names as fallback
-    wan.update({"wan1", "wan2", "port1", "internet", "outside", "untrust", "external"})
+    wan.update({"wan1", "wan2", "internet", "outside", "untrust", "external"})
     return wan
 
 

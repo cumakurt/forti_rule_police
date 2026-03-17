@@ -2,12 +2,13 @@
 
 [![Lisans: AGPL v3](https://img.shields.io/badge/Lisans-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
+[![Sürüm](https://img.shields.io/badge/sürüm-1.1.0-blue.svg)](https://github.com/cumakurt/forti_rule_police/releases)
 
 **FortiGate Güvenlik Duvarı Yapılandırma Güvenlik Analiz Aracı**
 
 > 🇬🇧 [For English documentation see README.md](README.md)
 
-FortiGate `.conf` dosyalarını otomatik olarak ayrıştıran, tüm güvenlik duvarı kurallarını, bölgeleri ve servisleri kapsamlı şekilde analiz eden ve profesyonel HTML ile PDF güvenlik raporları üreten kurumsal düzeyde bir Python aracıdır.
+FortiGate yapılandırma dosyalarını (`.conf` ve YAML export formatı) otomatik olarak ayrıştıran, tüm güvenlik duvarı kurallarını, bölgeleri ve servisleri kapsamlı şekilde analiz eden ve profesyonel HTML, PDF ve JSON güvenlik raporları üreten kurumsal düzeyde bir Python aracıdır.
 
 ---
 
@@ -22,11 +23,13 @@ FortiGate `.conf` dosyalarını otomatik olarak ayrıştıran, tüm güvenlik du
 
 ## Özellikler
 
-- **FortiOS Parser** — FortiOS 6.x ve 7.x config sözdizimi için tam destek
+- **Çift Format Parser** — `.conf` (config/edit/set) ve YAML export formatı desteklenir; format otomatik algılanır
+- **FortiOS Parser** — FortiOS 6.x ve 7.x config sözdizimi için tam destek (sertifika, HTML gibi çok satırlı değerler dahil)
 - **Risk Skorlama Motoru** — Çarpan metodolojisi ile ağırlıklı skorlama
 - **Bölge İzolasyon Analizi** — Bölgeden bölgeye trafik matrisi ve ihlal tespiti
 - **İnternet Maruziyeti** — İnternet erişilebilir tüm servisleri ve VIP/DNAT eşlemelerini belirler
 - **Hedef IP Analizi** — Belirtilen IP'ler için çift yönlü erişim analizi (`target.txt`)
+- **`--only-target` Modu** — Raporları yalnızca hedef IP/subnetlerle eşleşen kurallara filtreler (PCI kapsamı, denetim odaklı)
 - **MITRE ATT&CK Eşlemesi** — Bulgular ATT&CK teknikleriyle eşleştirilir
 - **HTML Rapor** — Plotly grafikleri ve DataTables ile koyu temalı, etkileşimli SOC tarzı rapor
 - **PDF Rapor** — Yönetici özeti ve bulgularla profesyonel, yazdırılabilir A4 rapor
@@ -125,6 +128,9 @@ python forti_rule_police.py --config firewall.conf
 # Hedef IP analizi ile
 python forti_rule_police.py --config firewall.conf --targets target.txt
 
+# Sadece hedef dosyadaki IP/subnetleri içeren kurallar için rapor (--targets zorunlu)
+python forti_rule_police.py --config firewall.conf --targets target.txt --only-target
+
 # Özel çıktı dizini
 python forti_rule_police.py --config firewall.conf --targets target.txt --output ./reports/
 
@@ -173,6 +179,16 @@ Analiz aracı her hedef için şunları belirler:
 - **Giden trafik** — bu IP'nin diğer hedeflere erişmesine hangi kuralların izin verdiği
 - **İnternet erişilebilirliği** — sunucunun WAN'dan erişilebilir olup olmadığı
 - **Yanal hareket riski** — DMZ veya diğer güvenilmeyen bölgelerin bu sunucuya erişip erişemeyeceği
+
+### `--only-target` Modu
+
+`--only-target` parametresi `--targets` ile birlikte kullanıldığında, araç **filtrelenmiş bir rapor** üretir: yalnızca kaynak veya hedef adresi hedef dosyadaki IP/subnetlerle örtüşen güvenlik duvarı kuralları rapora dahil edilir. Tüm bulgular, bölge ihlalleri, maruz servisler, yinelenen kurallar ve trafik akışları bu kurallarla sınırlandırılır.
+
+```bash
+python forti_rule_police.py --config firewall.conf --targets target.txt --only-target
+```
+
+Belirli sunucular, PCI kapsamı veya denetim hedefleri için odaklanmış güvenlik değerlendirmesi yaparken kullanın.
 
 ---
 
@@ -245,6 +261,27 @@ Skor → Seviye:
 
 ---
 
+## Değişiklik Günlüğü
+
+### v1.1.0 (Mart 2026)
+
+- **`--only-target`** — Raporları yalnızca hedef dosyadaki IP/subnetlerle eşleşen kurallara filtreler; `all`/`any` wildcard'ları hariç tutar
+- **WAN algılama düzeltmesi** — `port1`'in varsayılan WAN sayılması kaldırıldı; artık yalnızca config `role` alanı kullanılır
+- **`.conf` çok satırlı ayrıştırma** — Sertifikalar, HTML buffer'ları ve diğer çok satırlı tırnaklı değerler doğru ayrıştırılır
+- **Parser sağlamlığı** — `.conf` dosyaları ayrıştırılırken shlex fallback uyarıları giderildi
+
+### v1.0.0 (Mart 2026)
+
+- İlk sürüm: risk skorlama, bölge izolasyonu, internet maruziyeti, hedef analizi, HTML/PDF/JSON raporlar
+
+---
+
+## Katkıda Bulunma
+
+Katkılar memnuniyetle karşılanır. Lütfen bir [Issue](https://github.com/cumakurt/forti_rule_police/issues) açın veya Pull Request gönderin. Yönergeler için [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına bakın.
+
+---
+
 ## Referanslar
 
 - [FortiGate CLI Referansı — FortiOS 7.4](https://docs.fortinet.com/product/fortigate/7.4)
@@ -268,4 +305,4 @@ Detaylar için [LICENSE](LICENSE) dosyasına bakın.
 
 ---
 
-*Sürüm: 1.0.0 | Mart 2026*
+*Sürüm: 1.1.0 | Mart 2026*

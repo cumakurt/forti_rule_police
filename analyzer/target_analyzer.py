@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import ipaddress
+
 from models.policy import FirewallPolicy
 from models.address import Address, AddressGroup
 from models.service import VirtualIP
@@ -15,6 +17,120 @@ from utils.ip_utils import cidr_covers_address, is_valid_ip, is_valid_cidr
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+
+def _target_to_check_ip(target: str) -> str:
+    """Return a representative IP for overlap check. For CIDR, use network address."""
+    target = target.strip()
+    if "/" in target:
+        try:
+            net = ipaddress.ip_network(target, strict=False)
+            return str(net.network_address)
+        except ValueError:
+            return target
+    return target
+
+
+def _address_list_overlaps_target_explicit(
+    target_ip: str,
+    addr_names: list[str],
+    addresses: dict[str, Address],
+    groups: dict[str, AddressGroup],
+    vips: dict[str, VirtualIP],
+    _depth: int = 0,
+    _visited: set[str] | None = None,
+) -> bool:
+    """
+    True if target_ip is covered by addr_names (resolved addresses).
+    Unlike _address_list_covers, does NOT include 'all'/'any' — used for strict
+    --only-target filtering so wildcard policies are excluded.
+    """
+    if _depth > 10:
+        return False
+    _visited = _visited or set()
+
+    for name in addr_names:
+        name_lower = name.lower()
+        if name_lower in ("all", "any"):
+            continue
+
+        if name in vips:
+            vip = vips[name]
+            if vip.mappedip and cidr_covers_address(target_ip, vip.mappedip):
+                return True
+            if vip.extip and cidr_covers_address(target_ip, vip.extip):
+                return True
+
+        if name in addresses:
+            addr = addresses[name]
+            if addr.is_any:
+                continue
+            val = addr.resolved_value
+            if val and cidr_covers_address(target_ip, val):
+                return True
+
+        if name in groups:
+            if name in _visited:
+                continue
+            _visited.add(name)
+            try:
+                if _address_list_overlaps_target_explicit(
+                    target_ip, groups[name].members, addresses, groups, vips,
+                    _depth + 1, _visited,
+                ):
+                    return True
+            finally:
+                _visited.discard(name)
+
+        if name not in addresses and name not in groups and name not in vips:
+            try:
+                if cidr_covers_address(target_ip, name):
+                    return True
+            except Exception:
+                pass
+
+    return False
+
+
+def filter_policies_by_targets(
+    targets: list[str],
+    policies: list[FirewallPolicy],
+    addresses: dict[str, Address],
+    address_groups: dict[str, AddressGroup],
+    vips: dict[str, VirtualIP],
+) -> list[FirewallPolicy]:
+    """
+    Return only policies whose srcaddr or dstaddr explicitly overlaps with any
+    target IP/subnet. Excludes 'all'/'any' — only policies with concrete address
+    objects that overlap targets are included.
+    """
+    if not targets:
+        return []
+
+    policy_by_id = {p.policy_id: p for p in policies}
+    matching_ids: set[int] = set()
+
+    for target in targets:
+        check_ip = _target_to_check_ip(target)
+        for policy in policies:
+            if policy.policy_id in matching_ids:
+                continue
+            target_in_dst = _address_list_overlaps_target_explicit(
+                check_ip, policy.dstaddr, addresses, address_groups, vips
+            )
+            target_in_src = _address_list_overlaps_target_explicit(
+                check_ip, policy.srcaddr, addresses, address_groups, vips
+            )
+            if target_in_dst or target_in_src:
+                matching_ids.add(policy.policy_id)
+
+    result = [policy_by_id[pid] for pid in matching_ids]
+    result.sort(key=lambda p: p.policy_id)
+    logger.info(
+        "target_analyzer.filtered_policies",
+        extra={"target_count": len(targets), "total": len(policies), "matching": len(result)},
+    )
+    return result
 
 
 @dataclass

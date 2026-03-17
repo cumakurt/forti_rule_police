@@ -56,6 +56,44 @@ class TestCLI:
         ])
         assert result.exit_code == 0
 
+    def test_cli_only_target(self, sample_config_path, tmp_path):
+        """Test --only-target produces filtered report (requires --targets)."""
+        from click.testing import CliRunner
+        from forti_rule_police import cli
+
+        target_file = tmp_path / "targets.txt"
+        target_file.write_text("192.168.1.50\n172.16.10.10\n")
+        runner = CliRunner()
+        result = runner.invoke(cli, [
+            "--config", str(sample_config_path),
+            "--targets", str(target_file),
+            "--only-target",
+            "--output", str(tmp_path),
+            "--no-banner",
+            "--format", "json",
+        ])
+        assert result.exit_code == 0
+        json_files = list(tmp_path.glob("*.json"))
+        assert len(json_files) >= 1
+        with open(json_files[0]) as f:
+            data = json.load(f)
+        assert "summary" in data
+        assert data["summary"]["total_policies"] <= 8
+
+    def test_cli_only_target_requires_targets(self, sample_config_path):
+        """Test --only-target without --targets fails."""
+        from click.testing import CliRunner
+        from forti_rule_police import cli
+
+        runner = CliRunner()
+        result = runner.invoke(cli, [
+            "--config", str(sample_config_path),
+            "--only-target",
+            "--no-banner",
+        ])
+        assert result.exit_code != 0
+        assert "only-target" in result.output.lower() or "targets" in result.output.lower()
+
     def test_cli_remediation(self, sample_config_path, tmp_path):
         """Test remediation script generation."""
         from click.testing import CliRunner

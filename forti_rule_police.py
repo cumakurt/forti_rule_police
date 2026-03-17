@@ -262,6 +262,12 @@ def _print_summary_table(summary: dict[str, str | int]) -> None:
     type=click.Path(exists=False),
     help="Path to exceptions.yaml (accepted risks)",
 )
+@click.option(
+    "--only-target",
+    is_flag=True,
+    default=False,
+    help="Produce report only for rules matching IPs/subnets in target file (requires --targets)",
+)
 def cli(
     ctx: click.Context,
     config: str,
@@ -273,12 +279,15 @@ def cli(
     no_banner: bool,
     remediation: bool,
     exceptions: str | None,
+    only_target: bool,
 ) -> None:
     """FortiGate Firewall Configuration Security Analyzer (default command)."""
     if ctx.invoked_subcommand is not None:
         return
     if not config:
         raise click.UsageError("Missing option '--config' / '-c'. Use 'forti_rule_police diff' for config comparison.")
+    if only_target and not targets:
+        raise click.UsageError("--only-target requires --targets. Specify target file with IPs/subnets.")
     _run_analyze(
         config=config,
         targets=targets,
@@ -289,6 +298,7 @@ def cli(
         no_banner=no_banner,
         remediation=remediation,
         exceptions=exceptions,
+        only_target=only_target,
     )
 
 
@@ -302,6 +312,7 @@ def _run_analyze(
     no_banner: bool,
     remediation: bool,
     exceptions: str | None,
+    only_target: bool = False,
 ) -> None:
     """
     FortiGate Firewall Configuration Security Analyzer.
@@ -379,6 +390,54 @@ def _run_analyze(
                 description=f"[green]✓ Parsing complete  [{fmt_label} | "
                             f"{len(policies)} policies | {len(interfaces)} interfaces]",
             )
+
+            # ----------------------------------------------------------
+            # Optional: Filter policies by target IPs/subnets (--only-target)
+            # ----------------------------------------------------------
+            if only_target and targets:
+                from analyzer.target_analyzer import load_targets, filter_policies_by_targets
+                target_list = load_targets(targets)
+                if not target_list:
+                    raise click.UsageError(
+                        f"Target file '{targets}' is empty or contains no valid IPs/subnets. "
+                        "Add IP addresses or CIDR subnets (one per line)."
+                    )
+                policies = filter_policies_by_targets(
+                    targets=target_list,
+                    policies=policies,
+                    addresses=addresses,
+                    address_groups=address_groups,
+                    vips=vips,
+                )
+                if not policies:
+                    raise click.UsageError(
+                        f"No firewall rules match the IPs/subnets in '{targets}'. "
+                        "Verify target file and config."
+                    )
+                used_addrs = set()
+                used_svcs = set()
+                used_intfs = set()
+                for p in policies:
+                    used_addrs.update(p.srcaddr or [])
+                    used_addrs.update(p.dstaddr or [])
+                    used_svcs.update(p.service or [])
+                    used_intfs.update(p.srcintf or [])
+                    used_intfs.update(p.dstintf or [])
+                addresses = {k: v for k, v in addresses.items() if k in used_addrs}
+                address_groups = {k: v for k, v in address_groups.items() if k in used_addrs}
+                services = {k: v for k, v in services.items() if k in used_svcs}
+                service_groups = {
+                    k: v for k, v in service_groups.items()
+                    if k in used_svcs or any(m in used_svcs for m in (v.members or []))
+                }
+                vips = {k: v for k, v in vips.items() if k in used_addrs}
+                interfaces = [i for i in interfaces if i.name in used_intfs]
+                zones = [z for z in zones if any(i in used_intfs for i in (z.interfaces or []))]
+                zone_interface_map = build_zone_interface_map(interfaces, zones)
+                progress.update(
+                    task,
+                    description=f"[green]✓ Filtered to {len(policies)} policies matching targets",
+                )
 
             # ----------------------------------------------------------
             # PHASE 2: Analyze

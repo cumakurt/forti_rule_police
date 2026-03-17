@@ -26,7 +26,6 @@ class Interface:
             role_lower == "wan"
             or "wan" in name_lower
             or "wan" in alias_lower
-            or name_lower.startswith("port1")
         )
 
     @property

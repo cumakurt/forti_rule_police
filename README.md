@@ -2,12 +2,13 @@
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
+[![Version](https://img.shields.io/badge/version-1.1.0-blue.svg)](https://github.com/cumakurt/forti_rule_police/releases)
 
 **FortiGate Firewall Configuration Security Analyzer**
 
 > 🇹🇷 [Türkçe dokümantasyon için README_tr.md](README_tr.md)
 
-A production-grade Python tool that automatically parses FortiGate `.conf` files, performs comprehensive security analysis on all firewall policies, zones, and services, and generates professional HTML and PDF security reports.
+A production-grade Python tool that automatically parses FortiGate configuration files (`.conf` and YAML export format), performs comprehensive security analysis on all firewall policies, zones, and services, and generates professional HTML, PDF, and JSON security reports.
 
 ---
 
@@ -22,11 +23,13 @@ A production-grade Python tool that automatically parses FortiGate `.conf` files
 
 ## Features
 
-- **FortiOS Parser** — Full support for FortiOS 6.x and 7.x config syntax
+- **Dual Format Parser** — Supports both `.conf` (config/edit/set) and YAML export format; auto-detects format
+- **FortiOS Parser** — Full support for FortiOS 6.x and 7.x config syntax (including multi-line values: certificates, HTML)
 - **Risk Scoring Engine** — Weighted scoring with multiplier methodology
 - **Zone Isolation Analysis** — Zone-to-zone traffic matrix and violation detection
 - **Internet Exposure** — Identifies all Internet-accessible services and VIP/DNAT mappings
 - **Target IP Analysis** — Bidirectional access analysis for specified IPs (`target.txt`)
+- **`--only-target` Mode** — Filter reports to only rules matching target IPs/subnets (PCI scope, audit focus)
 - **MITRE ATT&CK Mapping** — Findings mapped to ATT&CK techniques
 - **HTML Report** — Dark-themed, interactive SOC-style report with Plotly charts and DataTables
 - **PDF Report** — Professional, printable A4 report with executive summary and findings
@@ -125,6 +128,9 @@ python forti_rule_police.py --config firewall.conf
 # With target IP analysis
 python forti_rule_police.py --config firewall.conf --targets target.txt
 
+# Report only for rules matching target IPs/subnets (requires --targets)
+python forti_rule_police.py --config firewall.conf --targets target.txt --only-target
+
 # Custom output directory
 python forti_rule_police.py --config firewall.conf --targets target.txt --output ./reports/
 
@@ -173,6 +179,16 @@ The analyzer will determine for each target:
 - **Outbound traffic** — which rules allow this IP to reach other destinations
 - **Internet accessibility** — whether the host is reachable from WAN
 - **Lateral movement risk** — whether DMZ or other untrusted zones can reach this host
+
+### `--only-target` Mode
+
+When `--only-target` is used together with `--targets`, the tool produces a **filtered report** that includes **only** firewall rules whose source or destination overlaps with the IPs/subnets in the target file. All findings, zone violations, exposed services, duplicates, and traffic flows are restricted to these rules.
+
+```bash
+python forti_rule_police.py --config firewall.conf --targets target.txt --only-target
+```
+
+Use this when you need a focused security assessment for specific hosts or subnets (e.g., critical servers, PCI scope, or audit targets).
 
 ---
 
@@ -245,6 +261,27 @@ Score → Level:
 
 ---
 
+## Changelog
+
+### v1.1.0 (March 2026)
+
+- **`--only-target`** — Filter reports to only rules matching target file IPs/subnets; excludes `all`/`any` wildcards
+- **WAN detection fix** — Removed hardcoded `port1` as WAN; now uses config `role` field only
+- **`.conf` multi-line parsing** — Correctly parses certificates, HTML buffers, and other multi-line quoted values
+- **Parser robustness** — Resolved shlex fallback warnings when parsing `.conf` files
+
+### v1.0.0 (March 2026)
+
+- Initial release: risk scoring, zone isolation, internet exposure, target analysis, HTML/PDF/JSON reports
+
+---
+
+## Contributing
+
+Contributions are welcome. Please open an [Issue](https://github.com/cumakurt/forti_rule_police/issues) or submit a Pull Request. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
+---
+
 ## References
 
 - [FortiGate CLI Reference — FortiOS 7.4](https://docs.fortinet.com/product/fortigate/7.4)
@@ -268,4 +305,4 @@ See the [LICENSE](LICENSE) file for details.
 
 ---
 
-*Version: 1.0.0 | March 2026*
+*Version: 1.1.0 | March 2026*

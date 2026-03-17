@@ -1,0 +1,2 @@
+# Only DMZ Web Server
+172.16.10.10
